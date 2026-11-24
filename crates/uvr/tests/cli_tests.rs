@@ -254,7 +254,18 @@ fn test_r_install_help_shows_latest_default() {
         .args(["r", "install", "--help"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("[default: latest]"));
+        .stdout(predicate::str::contains("[default: latest]"))
+        .stdout(predicate::str::contains("or \"latest\""));
+}
+
+#[test]
+fn test_r_install_invalid_version_error_mentions_latest() {
+    uvr_cmd()
+        .args(["r", "install", "not-a-valid-r-version"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("`not-a-valid-r-version` is not a valid R version"))
+        .stderr(predicate::str::contains("or `latest`"));
 }
 
 #[test]

@@ -677,3 +677,47 @@ pub struct CacheCleanArgs {
     #[arg(long = "r-version", value_name = "MINOR", value_delimiter = ',')]
     pub r_versions: Vec<String>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r_install_defaults_to_latest() {
+        let cli = Cli::try_parse_from(["uvr", "r", "install"]).unwrap();
+        match cli.command {
+            Some(Commands::R(RArgs {
+                command: Some(RCommands::Install(RInstallArgs { version, .. })),
+            })) => {
+                assert_eq!(version, "latest");
+            }
+            other => panic!("unexpected command: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn r_install_accepts_explicit_version() {
+        let cli = Cli::try_parse_from(["uvr", "r", "install", "4.4.2"]).unwrap();
+        match cli.command {
+            Some(Commands::R(RArgs {
+                command: Some(RCommands::Install(RInstallArgs { version, .. })),
+            })) => {
+                assert_eq!(version, "4.4.2");
+            }
+            other => panic!("unexpected command: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn r_install_accepts_explicit_latest() {
+        let cli = Cli::try_parse_from(["uvr", "r", "install", "latest"]).unwrap();
+        match cli.command {
+            Some(Commands::R(RArgs {
+                command: Some(RCommands::Install(RInstallArgs { version, .. })),
+            })) => {
+                assert_eq!(version, "latest");
+            }
+            other => panic!("unexpected command: {other:?}"),
+        }
+    }
+}

@@ -1412,6 +1412,34 @@ mod tests {
     }
 
     #[test]
+    fn pick_resolved_version_ignores_rolling_channels() {
+        // "next" and "devel" must never be picked as "latest".
+        let index = br#"{"r_versions": ["next", "devel", "4.5.1", "4.5.0"]}"#;
+        let available = parse_available_versions(index, Platform::LinuxX86_64).unwrap();
+        assert_eq!(
+            pick_resolved_version(&available.stable, "latest").as_deref(),
+            Some("4.5.1")
+        );
+        assert!(!available.stable.contains(&"next".to_string()));
+        assert!(!available.stable.contains(&"devel".to_string()));
+        assert!(available.rolling.contains(&"next".to_string()));
+        assert!(available.rolling.contains(&"devel".to_string()));
+    }
+
+    #[test]
+    fn pick_resolved_version_only_sees_what_the_platform_publishes() {
+        // macOS starts from 4.1.0, Windows publishes 3.6.3 and >= 4.1.0, Linux has all.
+        let index = br#"{"r_versions": ["next", "devel", "4.0.5", "3.6.3", "3.6.2"]}"#;
+        let pick_latest = |p: Platform| {
+            let available = parse_available_versions(index, p).unwrap();
+            pick_resolved_version(&available.stable, "latest")
+        };
+        assert_eq!(pick_latest(Platform::LinuxX86_64).as_deref(), Some("4.0.5"));
+        assert_eq!(pick_latest(Platform::WindowsX86_64).as_deref(), Some("3.6.3"));
+        assert_eq!(pick_latest(Platform::MacOsArm64), None);
+    }
+
+    #[test]
     fn newest_satisfying_picks_the_newest_release_a_constraint_allows() {
         let available: Vec<String> = ["4.3.3", "4.4.0", "4.4.3", "4.5.3", "4.6.1"]
             .iter()
