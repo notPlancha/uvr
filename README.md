@@ -283,7 +283,7 @@ or to the repository root.
 | `uvr add <pkg...> --script script.R` | Add packages to a script's inline header, creating it if needed (installs nothing) |
 | `uvr remove <pkg...> --script script.R` | Remove packages from a script's inline header, dropping it once empty |
 | `uvr activate` | Print how to activate the project in your shell (`source .uvr/activate`) |
-| `uvr r install <ver>` | Download and install a specific R version to `~/.uvr/r-versions/` (override the location with `--install-dir`) |
+| `uvr r install [ver]` | Download and install an R version to `~/.uvr/r-versions/` (defaults to `latest`, override the location with `--install-dir`) |
 | `uvr r install devel` | Install a rolling channel — `devel` or `next`, rebuilt continuously and marked `[unstable]` (not reproducible; don't pin one) |
 | `uvr r list` | Show installed R versions |
 | `uvr r list --all` | Show all available R versions (fetched from the portable build index) |

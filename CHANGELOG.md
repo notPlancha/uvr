@@ -7,6 +7,9 @@ release page on GitHub. Issue numbers reference https://github.com/nbafrank/uvr/
 
 Pure tracking section — fixes and small features land here between tags.
 
+- **`uvr r install` supports the `latest` keyword and defaults to it when omitted**.
+  Passing `latest` (case-insensitive) or running `uvr r install` with no arguments resolves and installs
+  the newest published stable R release for the platform.
 - **Linux: `uvr r install` points the wrapper's first `R_HOME_DIR` at
   `lib/R`** (#271). The v0.4.7 rewrite used the install root, which is
   R_HOME on macOS but not on Linux, so Positron still failed to start a
