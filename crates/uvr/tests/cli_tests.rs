@@ -249,6 +249,15 @@ fn test_r_install_advertises_install_dir() {
 }
 
 #[test]
+fn test_r_install_help_shows_latest_default() {
+    uvr_cmd()
+        .args(["r", "install", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("[default: latest]"));
+}
+
+#[test]
 fn test_r_install_rejects_an_empty_install_dir() {
     // An empty path would reach the downloader and die there as "Install
     // path <version> has no parent directory" — an error that never names

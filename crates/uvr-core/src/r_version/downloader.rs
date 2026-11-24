@@ -769,8 +769,9 @@ fn remove_failed_install(install_dir: &Path) {
 /// Resolve the user-requested version to a full `X.Y.Z`.
 ///
 /// Full versions pass through untouched (no network). A partial `4.5`
-/// resolves to the newest published `4.5.x` for the platform; anything that
-/// isn't version-shaped (`--`, `4..`, `latest`) errors immediately instead
+/// resolves to the newest published `4.5.x` for the platform; `latest`
+/// resolves to the newest published stable release for the platform;
+/// anything that isn't version-shaped (`--`, `4..`) errors immediately instead
 /// of becoming a CDN 404 or a never-matching install directory (#170, #171).
 async fn resolve_install_version(
     client: &reqwest::Client,
@@ -785,22 +786,42 @@ async fn resolve_install_version(
     if is_rolling_channel(version) {
         return Ok(version.to_string());
     }
-    if !crate::r_version::detector::is_plausible_r_version(version) {
+    let is_latest = version.eq_ignore_ascii_case("latest");
+    if !is_latest && !crate::r_version::detector::is_plausible_r_version(version) {
         return Err(UvrError::Other(format!(
             "`{version}` is not a valid R version. Expected `X.Y.Z` (e.g. 4.5.1), a \
-             partial `X.Y` (e.g. 4.5, which installs the newest 4.5.x), or a rolling \
-             channel (`devel`, `next`)."
+             partial `X.Y` (e.g. 4.5, which installs the newest 4.5.x), a rolling \
+             channel (`devel`, `next`), or `latest`."
         )));
     }
     let available = fetch_available_versions(client, platform).await?;
-    let resolved = pick_newest_matching(&available.stable, version).ok_or_else(|| {
-        UvrError::Other(format!(
-            "No published R version matches {version} for your platform. \
-             See `uvr r list --all` for available versions."
-        ))
+    let resolved = pick_resolved_version(&available.stable, version).ok_or_else(|| {
+        if is_latest {
+            UvrError::Other(format!(
+                "No published R versions found for your platform ({platform:?}). \
+                 See `uvr r list --all` for available versions."
+            ))
+        } else {
+            UvrError::Other(format!(
+                "No published R version matches {version} for your platform. \
+                 See `uvr r list --all` for available versions."
+            ))
+        }
     })?;
     info!("R {version} resolved to {resolved}");
     Ok(resolved)
+}
+
+/// Pick the target version from available versions.
+///
+/// If `version` is `"latest"` (case-insensitive), returns the newest stable release.
+/// Otherwise, returns the newest entry whose leading components match `version`.
+fn pick_resolved_version(available: &[String], version: &str) -> Option<String> {
+    if version.eq_ignore_ascii_case("latest") {
+        available.last().cloned()
+    } else {
+        pick_newest_matching(available, version)
+    }
 }
 
 /// Newest entry of `available` (sorted oldest-first) whose leading components
@@ -1362,6 +1383,32 @@ mod tests {
             pick_newest_matching(&available, "4").as_deref(),
             Some("4.6.0")
         );
+    }
+
+    #[test]
+    fn pick_resolved_version_resolves_latest_and_partials() {
+        let available: Vec<String> = ["4.4.3", "4.5.0", "4.5.1", "4.5.3", "4.6.0"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(
+            pick_resolved_version(&available, "latest").as_deref(),
+            Some("4.6.0")
+        );
+        assert_eq!(
+            pick_resolved_version(&available, "LATEST").as_deref(),
+            Some("4.6.0")
+        );
+        assert_eq!(
+            pick_resolved_version(&available, "Latest").as_deref(),
+            Some("4.6.0")
+        );
+        assert_eq!(
+            pick_resolved_version(&available, "4.5").as_deref(),
+            Some("4.5.3")
+        );
+        let empty: Vec<String> = vec![];
+        assert_eq!(pick_resolved_version(&empty, "latest"), None);
     }
 
     #[test]

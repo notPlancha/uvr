@@ -570,7 +570,8 @@ pub struct RFindArgs {
 
 #[derive(Debug, Args)]
 pub struct RInstallArgs {
-    /// R version to install, e.g. "4.3.2"
+    /// R version to install, e.g. "4.3.2" or "latest"
+    #[arg(default_value = "latest")]
     pub version: String,
 
     /// Deprecated and ignored: R is now installed from portable builds selected
